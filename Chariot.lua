@@ -22,13 +22,17 @@ end
 local cc = Card.click
 function Card:click()
     if self.area and self.area.config.collection and G.STATE == G.STATES.SHOP then
-        G.FUNCS.exit_overlay_menu()
-        G.E_MANAGER:add_event(Event({
-            func = function()
-                chariot.reroll(self.config.center.key)
-                return true
-            end
-        }))
+        if not chariot.reroll_active then
+            local key = self.config.center.key
+            chariot.reroll_active = true
+            G.FUNCS.exit_overlay_menu()
+            G.E_MANAGER:add_event(Event({
+                func = function()
+                    chariot.reroll(key)
+                    return true
+                end
+            }))
+        end
     end
     return cc(self)
 end
@@ -46,8 +50,7 @@ chariot.reroll = function(key)
         chariot.reroll_active = nil
         return
     end
-    if G.GAME.current_round.reroll_cost%10000 == 0 then print(G.GAME.current_round.reroll_cost) end
-    if chariot.card_in_shop(key) or to_big(G.GAME.dollars - G.GAME.current_round.reroll_cost) < to_big(math.max(chariot.config.spend_limit, 0)) then
+    if G.STATE ~= G.STATES.SHOP or chariot.card_in_shop(key) or to_big(G.GAME.dollars - G.GAME.current_round.reroll_cost) < to_big(math.max(chariot.config.spend_limit, 0)) then
         chariot.reroll_active = nil
         return
     end
